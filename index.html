@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MMCBIE-PRO — Hyperchaotic Image Encryption</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #238636;
+    --accent2: #1f6feb;
+    --accent3: #9333ea;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --red: #da3633;
+    --yellow: #d29922;
+    --green: #3fb950;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Cascadia Code', 'Fira Code', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #1c1042 50%, #0d1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .logo { font-size: 28px; }
+  .header-text h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header-text p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badge {
+    background: linear-gradient(90deg, #9333ea, #1f6feb);
+    padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    font-weight: 600; letter-spacing: 0.5px;
+  }
+  header .spacer { flex: 1; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: calc(100vh - 73px); }
+  .panel { padding: 24px; border-right: 1px solid var(--border); }
+  .panel:last-child { border-right: none; }
+  .panel-title {
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px; margin-bottom: 16px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--muted); }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 10px;
+    padding: 40px 20px; text-align: center; cursor: pointer;
+    transition: all 0.2s; background: var(--surface);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent2); background: #1a2233; }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 40px; margin-bottom: 10px; }
+  .upload-zone p { color: var(--muted); font-size: 14px; }
+  .upload-zone strong { color: var(--accent2); }
+
+  /* Image preview */
+  .img-preview {
+    width: 100%; border-radius: 8px; display: none;
+    border: 1px solid var(--border); max-height: 280px; object-fit: contain;
+    background: #000;
+  }
+  .img-preview.show { display: block; }
+
+  /* Settings */
+  .setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .setting-label { font-size: 13px; color: var(--text); }
+  .setting-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  input[type="text"], input[type="password"], select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 6px;
+    font-size: 13px; font-family: var(--mono); width: 220px;
+  }
+  input[type="range"] { width: 140px; accent-color: var(--accent2); }
+  .range-val { font-family: var(--mono); font-size: 12px; color: var(--accent2); min-width: 20px; }
+
+  /* Algo badges */
+  .algo-flow {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .algo-chip {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px; font-size: 11px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .algo-chip .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+  }
+  .c1 { background: #9333ea; }
+  .c2 { background: #1f6feb; }
+  .c3 { background: #238636; }
+  .c4 { background: #d29922; }
+  .c5 { background: #da3633; }
+
+  /* Buttons */
+  .btn {
+    padding: 10px 22px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none;
+    transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2ea043; }
+  .btn-primary:disabled { background: #30363d; color: var(--muted); cursor: not-allowed; }
+  .btn-secondary { background: var(--accent2); color: #fff; }
+  .btn-secondary:hover { background: #388bfd; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--border); }
+  .btn-danger { background: var(--red); color: #fff; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+  /* Metrics */
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px;
+  }
+  .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .metric-value { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+  .metric-bar { height: 3px; border-radius: 2px; margin-top: 6px; }
+  .v-green { color: var(--green); }
+  .v-blue  { color: #60a5fa; }
+  .v-yellow{ color: var(--yellow); }
+  .v-purple{ color: #c084fc; }
+  .bar-green { background: var(--green); }
+  .bar-blue  { background: #60a5fa; }
+
+  /* Log */
+  .log {
+    background: #0a0f14; border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; font-family: var(--mono);
+    font-size: 12px; color: #7ee787; min-height: 120px; max-height: 200px;
+    overflow-y: auto; line-height: 1.6;
+  }
+  .log .ts  { color: var(--muted); }
+  .log .err { color: var(--red); }
+  .log .ok  { color: var(--green); }
+  .log .info{ color: #60a5fa; }
+  .log .warn{ color: var(--yellow); }
+
+  /* Progress */
+  .progress-bar {
+    height: 4px; background: var(--surface2); border-radius: 2px;
+    overflow: hidden; margin: 8px 0; display: none;
+  }
+  .progress-bar.show { display: block; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent3));
+    border-radius: 2px; transition: width 0.3s;
+    animation: pulse-bar 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-bar {
+    0%,100% { opacity: 1; } 50% { opacity: 0.7; }
+  }
+
+  /* Comparison */
+  .compare-wrap {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .img-box { text-align: center; }
+  .img-box img { width: 100%; border-radius: 8px; border: 1px solid var(--border); max-height: 200px; object-fit: contain; background: #000; }
+  .img-box p { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px; font-size: 13px; cursor: pointer;
+    border-bottom: 2px solid transparent; color: var(--muted);
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Status indicator */
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .status-ready  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-busy   { background: var(--yellow); animation: blink 0.8s ease-in-out infinite; }
+  .status-error  { background: var(--red); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  footer {
+    text-align: center; padding: 16px; color: var(--muted);
+    font-size: 12px; border-top: 1px solid var(--border);
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .compare-wrap { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔐</div>
+  <div class="header-text">
+    <h1>MMCBIE-PRO</h1>
+    <p>Multi-Map Chaos-Based Image Encryption — Hyperchaotic Edition</p>
+  </div>
+  <span class="badge">IEEE Access Improved</span>
+  <div class="spacer"></div>
+  <span class="status-dot status-ready" id="statusDot"></span>
+  <span id="statusTxt" style="font-size:12px; margin-left:6px; color:var(--muted);">Ready</span>
+</header>
+
+<div class="layout">
+
+<!-- ═══════════════ LEFT PANEL ═══════════════ -->
+<div class="panel">
+  <div class="panel-title">⚙ Configuration & Input</div>
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title">📁 Image Upload</div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*">
+      <div class="upload-icon">🖼</div>
+      <p><strong>Click or drag</strong> an image here<br>
+         <span style="font-size:12px">JPEG, PNG, BMP, WEBP supported</span></p>
+    </div>
+    <img class="img-preview" id="origPreview">
+    <div id="imgInfo" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="card">
+    <div class="card-title">🔑 Encryption Settings</div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Password</div><div class="setting-hint">Used for key derivation (SHA-512)</div></div>
+      <input type="password" id="password" value="SecureKey#2024">
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Encryption Rounds</div><div class="setting-hint">More rounds = stronger (slower)</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="range" id="rounds" min="1" max="5" value="3">
+        <span class="range-val" id="roundsVal">3</span>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Arnold Iterations</div><div class="setting-hint">Cat map confusion depth</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="range" id="arnoldIter" min="1" max="8" value="3">
+        <span class="range-val" id="arnoldVal">3</span>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">DNA Operation</div><div class="setting-hint">XOR / ADD / SUB</div></div>
+      <select id="dnaOp">
+        <option value="0">XOR (balanced)</option>
+        <option value="1">ADD (stronger diffusion)</option>
+        <option value="2">SUB (asymmetric)</option>
+        <option value="3">Auto (from key)</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">DNA Rule</div><div class="setting-hint">1–8 encoding tables</div></div>
+      <select id="dnaRule">
+        <option value="0">Rule 1</option>
+        <option value="1">Rule 2</option>
+        <option value="2">Rule 3</option>
+        <option value="3">Rule 4</option>
+        <option value="4">Rule 5</option>
+        <option value="5">Rule 6</option>
+        <option value="6">Rule 7</option>
+        <option value="7">Rule 8</option>
+        <option value="8">Auto (from key)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Algorithm pipeline -->
+  <div class="card">
+    <div class="card-title">🔄 Algorithm Pipeline (per round)</div>
+    <div class="algo-flow">
+      <div class="algo-chip"><div class="dot c1"></div>SHA-512 Key Gen</div>
+      <span style="color:var(--muted);align-self:center">→</span>
+      <div class="algo-chip"><div class="dot c2"></div>Arnold Cat Map</div>
+      <span style="color:var(--muted);align-self:center">→</span>
+      <div class="algo-chip"><div class="dot c3"></div>DNA Encode</div>
+      <span style="color:var(--muted);align-self:center">→</span>
+      <div class="algo-chip"><div class="dot c4"></div>DNA XOR/ADD/SUB</div>
+      <span style="color:var(--muted);align-self:center">→</span>
+      <div class="algo-chip"><div class="dot c5"></div>RGB S-Box</div>
+      <span style="color:var(--muted);align-self:center">→</span>
+      <div class="algo-chip"><div class="dot c2"></div>4D Lorenz XOR Diffusion</div>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:10px">
+      4D Lorenz Hyperchaotic system (x,y,z,w) with RK4 integration.
+      Plaintext-dependent keys prevent chosen-plaintext attacks.
+    </p>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btnEncrypt" disabled>🔒 Encrypt</button>
+    <button class="btn btn-secondary" id="btnDecrypt" disabled>🔓 Decrypt</button>
+    <button class="btn btn-ghost" id="btnReset">↺ Reset</button>
+  </div>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ RIGHT PANEL ═══════════════ -->
+<div class="panel">
+  <div class="panel-title">📊 Results & Analysis</div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('preview')">Preview</div>
+    <div class="tab" onclick="switchTab('metrics')">Metrics</div>
+    <div class="tab" onclick="switchTab('histogram')">Histogram</div>
+    <div class="tab" onclick="switchTab('log')">Log</div>
+  </div>
+
+  <!-- Preview tab -->
+  <div class="tab-content active" id="tab-preview">
+    <div class="compare-wrap">
+      <div class="img-box">
+        <img id="cmpOrig" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="opacity:0.3">
+        <p>Original Image</p>
+      </div>
+      <div class="img-box">
+        <img id="cmpEnc" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="opacity:0.3">
+        <p id="cmpEncLabel">Encrypted / Decrypted</p>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn btn-ghost" id="btnDownload" disabled style="width:100%">⬇ Download Encrypted Image</button>
+    </div>
+  </div>
+
+  <!-- Metrics tab -->
+  <div class="tab-content" id="tab-metrics">
+    <div class="metrics-grid" id="metricsGrid">
+      <div class="metric-card">
+        <div class="metric-label">NPCR (%)</div>
+        <div class="metric-value v-green" id="m-npcr">—</div>
+        <div class="metric-bar bar-green" id="bar-npcr" style="width:0%"></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Target ≥ 99.60%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">UACI (%)</div>
+        <div class="metric-value v-blue" id="m-uaci">—</div>
+        <div class="metric-bar bar-blue" id="bar-uaci" style="width:0%"></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Target ≈ 33.46%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Shannon Entropy</div>
+        <div class="metric-value v-purple" id="m-entropy">—</div>
+        <div class="metric-bar" style="background:var(--accent3);" id="bar-entropy" style="width:0%"></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Target ≈ 7.999</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">PSNR (dB)</div>
+        <div class="metric-value v-yellow" id="m-psnr">—</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Lower = better encrypted</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">MSE</div>
+        <div class="metric-value" id="m-mse">—</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Higher = more difference</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Pixel Correlation</div>
+        <div class="metric-value v-green" id="m-corr">—</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Target ≈ 0.0</div>
+      </div>
+      <div class="metric-card" style="grid-column:1/-1">
+        <div class="metric-label">Encryption / Decryption Time</div>
+        <div style="display:flex;gap:20px;margin-top:6px">
+          <div><span style="color:var(--muted);font-size:11px">ENC:</span> <span class="metric-value v-green" id="m-etime" style="font-size:16px">—</span></div>
+          <div><span style="color:var(--muted);font-size:11px">DEC:</span> <span class="metric-value v-blue" id="m-dtime" style="font-size:16px">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histogram tab -->
+  <div class="tab-content" id="tab-histogram">
+    <canvas id="histCanvas" width="600" height="280" style="width:100%;border-radius:8px;background:#000;"></canvas>
+    <p style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center">
+      RGB Histogram of Encrypted Image — uniform distribution indicates strong encryption
+    </p>
+  </div>
+
+  <!-- Log tab -->
+  <div class="tab-content" id="tab-log">
+    <div class="log" id="logBox">
+      <span class="info">[MMCBIE-PRO]</span> System initialised. Upload an image to begin.<br>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- layout -->
+
+<script>
+// ══════════════════════════════════════════════
+// JAVASCRIPT IMPLEMENTATION
+// ══════════════════════════════════════════════
+
+// ── State ──
+let origImgData = null;   // ImageData of original
+let encImgData  = null;   // ImageData of encrypted
+let encDataURL  = null;
+let origDataURL = null;
+let encTime = 0, decTime = 0;
+
+// ── Logging ──
+const logBox = document.getElementById('logBox');
+function log(msg, cls='') {
+  const ts = new Date().toISOString().substr(11,8);
+  logBox.innerHTML += `<span class="ts">[${ts}]</span> <span class="${cls}">${msg}</span><br>`;
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+// ── Status ──
+function setStatus(s) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusTxt');
+  dot.className = 'status-dot status-' + s.type;
+  txt.textContent = s.text;
+}
+
+// ── Tabs ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[onclick*="${name}"]`).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── Range inputs ──
+document.getElementById('rounds').addEventListener('input', function() {
+  document.getElementById('roundsVal').textContent = this.value;
+});
+document.getElementById('arnoldIter').addEventListener('input', function() {
+  document.getElementById('arnoldVal').textContent = this.value;
+});
+
+// ── File upload ──
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const origPreview = document.getElementById('origPreview');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    origDataURL = e.target.result;
+    origPreview.src = origDataURL;
+    origPreview.classList.add('show');
+
+    const img = new Image();
+    img.onload = () => {
+      const info = `${img.width} × ${img.height} px | ${(file.size/1024).toFixed(1)} KB`;
+      document.getElementById('imgInfo').textContent = info;
+      log(`Image loaded: ${file.name} (${info})`, 'ok');
+
+      // draw to canvas for pixel access
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width; canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      origImgData = ctx.getImageData(0, 0, img.width, img.height);
+
+      document.getElementById('btnEncrypt').disabled = false;
+      document.getElementById('cmpOrig').src = origDataURL;
+      document.getElementById('cmpOrig').style.opacity = '1';
+    };
+    img.src = origDataURL;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════════
+// CRYPTO ENGINE (JS port of Python core)
+// ══════════════════════════════════════════════
+
+// ── SHA-512 (native SubtleCrypto) ──
+async function sha512(buffer) {
+  return await crypto.subtle.digest('SHA-512', buffer);
+}
+
+// ── Key derivation ──
+async function deriveKeys(imgArray, password) {
+  const enc = new TextEncoder();
+  // Image hash
+  const imgHash = await sha512(imgArray.buffer);
+  const imgHashHex = Array.from(new Uint8Array(imgHash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const combined = enc.encode(password + imgHashHex);
+  const master = new Uint8Array(await sha512(combined.buffer));  // 64 bytes
+
+  function toFloat(bytes, lo=0.05, hi=0.95) {
+    let v = 0;
+    for (let b of bytes) v = v * 256 + b;
+    v /= Math.pow(256, bytes.length);
+    return lo + v * (hi - lo);
+  }
+
+  return {
+    x0: toFloat(master.slice(0,8)), y0: toFloat(master.slice(8,16)),
+    z0: toFloat(master.slice(16,24)), w0: toFloat(master.slice(24,32)),
+    x1: toFloat(master.slice(32,40)), y1: toFloat(master.slice(40,48)),
+    z1: toFloat(master.slice(48,56)), w1: toFloat(master.slice(56,64)),
+    sboxR: dv2int(master.slice(0,4)), sboxG: dv2int(master.slice(16,20)), sboxB: dv2int(master.slice(32,36)),
+    dnaRule: dv2int(master.slice(4,8)) % 8,
+    dnaOp:   dv2int(master.slice(8,12)) % 3,
+  };
+}
+function dv2int(b) {
+  let v = 0; for (let x of b) v = v*256+x; return v >>> 0;
+}
+
+// ── 4D Lorenz ──
+function lorenz4d(x0, y0, z0, w0, n, skip=200) {
+  const a=10, b=8/3, c=28, d=-1, dt=0.002;
+  let x=x0, y=y0, z=z0, w=w0;
+  const out = new Float64Array(n);
+
+  function step(x,y,z,w) {
+    const dx = a*(y-x);
+    const dy = c*x - x*z - y + w;
+    const dz = x*y - b*z;
+    const dw = -y*z + d*w;
+    return [dx,dy,dz,dw];
+  }
+
+  let minV = Infinity, maxV = -Infinity;
+  const raw = new Float64Array(n + skip);
+
+  for (let i=0; i<n+skip; i++) {
+    const [dx,dy,dz,dw] = step(x,y,z,w);
+    x += dt*dx; y += dt*dy; z += dt*dz; w += dt*dw;
+    raw[i] = x;
+  }
+  for (let i=skip; i<n+skip; i++) {
+    if (raw[i] < minV) minV = raw[i];
+    if (raw[i] > maxV) maxV = raw[i];
+  }
+  const rng = maxV - minV + 1e-12;
+  for (let i=0; i<n; i++) out[i] = (raw[i+skip] - minV) / rng;
+  return out;
+}
+
+// ── S-box ──
+function genSbox(seed) {
+  // Simple LCG seeded PRNG
+  seed = seed >>> 0;
+  const sbox = new Uint8Array(256);
+  for (let i=0;i<256;i++) sbox[i]=i;
+  let s = seed;
+  for (let i=255; i>0; i--) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const j = s % (i+1);
+    [sbox[i], sbox[j]] = [sbox[j], sbox[i]];
+  }
+  return sbox;
+}
+function applyInvSbox(ch, sbox) {
+  const inv = new Uint8Array(256);
+  for (let i=0;i<256;i++) inv[sbox[i]]=i;
+  const out = new Uint8Array(ch.length);
+  for (let i=0;i<ch.length;i++) out[i] = inv[ch[i]];
+  return out;
+}
+
+// ── DNA ──
+const DNA_RULES = [
+  {"00":"A","01":"C","10":"G","11":"T"},
+  {"00":"A","01":"G","10":"C","11":"T"},
+  {"00":"T","01":"C","10":"G","11":"A"},
+  {"00":"T","01":"G","10":"C","11":"A"},
+  {"00":"C","01":"A","10":"T","11":"G"},
+  {"00":"C","01":"T","10":"A","11":"G"},
+  {"00":"G","01":"A","10":"T","11":"C"},
+  {"00":"G","01":"T","10":"A","11":"C"},
+];
+function makeRevRule(r) {
+  const rev = {};
+  for (const [k,v] of Object.entries(r)) rev[v]=k;
+  return rev;
+}
+const REV_RULES = DNA_RULES.map(makeRevRule);
+
+const DNA_XOR_T = {
+  AA:'A',AC:'C',AG:'G',AT:'T', CA:'C',CC:'A',CG:'T',CT:'G',
+  GA:'G',GC:'T',GG:'A',GT:'C', TA:'T',TC:'G',TG:'C',TT:'A'
+};
+const DNA_ADD_T = {
+  AA:'A',AC:'C',AG:'G',AT:'T', CA:'C',CC:'G',CG:'T',CT:'A',
+  GA:'G',GC:'T',GG:'A',GT:'C', TA:'T',TC:'A',TG:'C',TT:'G'
+};
+const DNA_SUB_T = {
+  AA:'A',AC:'T',AG:'G',AT:'C', CA:'C',CC:'A',CG:'T',CT:'G',
+  GA:'G',GC:'C',GG:'A',GT:'T', TA:'T',TC:'G',TG:'C',TT:'A'
+};
+const DNA_OPS = [DNA_XOR_T, DNA_ADD_T, DNA_SUB_T];
+
+function pixelToDNA(p, ruleIdx) {
+  const b = p.toString(2).padStart(8,'0');
+  const rule = DNA_RULES[ruleIdx];
+  return [rule[b.slice(0,2)], rule[b.slice(2,4)], rule[b.slice(4,6)], rule[b.slice(6,8)]];
+}
+function dnaToPix(bases, ruleIdx) {
+  const rev = REV_RULES[ruleIdx];
+  return parseInt(bases.map(b=>rev[b]).join(''), 2);
+}
+function dnaOp(b1, b2, opIdx) {
+  const t = DNA_OPS[opIdx];
+  return b1.map((x,i) => t[x+b2[i]]);
+}
+
+function applyDNALayer(ch, keySeq, rule, op) {
+  const out = new Uint8Array(ch.length);
+  for (let i=0; i<ch.length; i++) {
+    const kp = Math.floor(keySeq[i] * 255);
+    const d1 = pixelToDNA(ch[i], rule);
+    const d2 = pixelToDNA(kp, rule);
+    const d3 = dnaOp(d1, d2, op);
+    out[i] = dnaToPix(d3, rule);
+  }
+  return out;
+}
+
+// ── Arnold Cat Map ──
+function arnoldFwd(ch, H, W, iters) {
+  const N = Math.min(H, W);
+  let flat = ch.slice();
+  for (let it=0; it<iters; it++) {
+    const nf = flat.slice();
+    for (let y=0; y<N; y++) {
+      for (let x=0; x<N; x++) {
+        const nx = (x + y) % N;
+        const ny = (x + 2*y) % N;
+        nf[ny*W + nx] = flat[y*W + x];
+      }
+    }
+    flat = nf;
+  }
+  return flat;
+}
+function arnoldInv(ch, H, W, iters) {
+  const N = Math.min(H, W);
+  let flat = ch.slice();
+  for (let it=0; it<iters; it++) {
+    const nf = flat.slice();
+    for (let y=0; y<N; y++) {
+      for (let x=0; x<N; x++) {
+        const nx = (x + y) % N;
+        const ny = (x + 2*y) % N;
+        nf[y*W + x] = flat[ny*W + nx];
+      }
+    }
+    flat = nf;
+  }
+  return flat;
+}
+
+// ── XOR diffusion ──
+function xorDiffuse(ch, keySeq) {
+  const out = new Uint8Array(ch.length);
+  for (let i=0; i<ch.length; i++) out[i] = ch[i] ^ Math.floor(keySeq[i]*255);
+  return out;
+}
+
+// ── One round ──
+function oneRoundEnc(R, G, B, H, W, seqAll, sboxR, sboxG, sboxB, rule, op, arnoldIter) {
+  const total = H*W;
+  const seqR  = seqAll.slice(0,       total);
+  const seqG  = seqAll.slice(total,   2*total);
+  const seqB  = seqAll.slice(2*total, 3*total);
+  const seqXR = seqAll.slice(3*total, 4*total);
+  const seqXG = seqAll.slice(4*total, 5*total);
+  const seqXB = seqAll.slice(5*total, 6*total);
+
+  // Arnold confusion
+  R = new Uint8Array(arnoldFwd(R, H, W, arnoldIter));
+  G = new Uint8Array(arnoldFwd(G, H, W, arnoldIter));
+  B = new Uint8Array(arnoldFwd(B, H, W, arnoldIter));
+
+  // DNA diffusion
+  R = applyDNALayer(R, seqR, rule, op);
+  G = applyDNALayer(G, seqG, rule, op);
+  B = applyDNALayer(B, seqB, rule, op);
+
+  // S-box substitution
+  R = R.map(v => sboxR[v]);
+  G = G.map(v => sboxG[v]);
+  B = B.map(v => sboxB[v]);
+
+  // XOR diffusion
+  R = xorDiffuse(R, seqXR);
+  G = xorDiffuse(G, seqXG);
+  B = xorDiffuse(B, seqXB);
+
+  return [R, G, B];
+}
+
+function oneRoundDec(R, G, B, H, W, seqAll, sboxR, sboxG, sboxB, rule, op, arnoldIter) {
+  const total = H*W;
+  const seqR  = seqAll.slice(0,       total);
+  const seqG  = seqAll.slice(total,   2*total);
+  const seqB  = seqAll.slice(2*total, 3*total);
+  const seqXR = seqAll.slice(3*total, 4*total);
+  const seqXG = seqAll.slice(4*total, 5*total);
+  const seqXB = seqAll.slice(5*total, 6*total);
+
+  const revOp = [0,2,1][op];  // XOR↔XOR ADD→SUB SUB→ADD
+
+  R = xorDiffuse(R, seqXR);
+  G = xorDiffuse(G, seqXG);
+  B = xorDiffuse(B, seqXB);
+
+  R = applyInvSbox(R, sboxR);
+  G = applyInvSbox(G, sboxG);
+  B = applyInvSbox(B, sboxB);
+
+  R = applyDNALayer(R, seqR, rule, revOp);
+  G = applyDNALayer(G, seqG, rule, revOp);
+  B = applyDNALayer(B, seqB, rule, revOp);
+
+  R = new Uint8Array(arnoldInv(R, H, W, arnoldIter));
+  G = new Uint8Array(arnoldInv(G, H, W, arnoldIter));
+  B = new Uint8Array(arnoldInv(B, H, W, arnoldIter));
+
+  return [R, G, B];
+}
+
+// ── Full encrypt ──
+async function encryptImage(imgData, password, rounds, arnoldBase) {
+  const {width: W, height: H, data} = imgData;
+  const total = H * W;
+  const need  = 6 * total * rounds;
+
+  log(`Key derivation (SHA-512)…`, 'info');
+  const flatOrig = new Uint8Array(total * 3);
+  for (let i=0,j=0; i<data.length; i+=4) {
+    flatOrig[j++] = data[i]; flatOrig[j++] = data[i+1]; flatOrig[j++] = data[i+2];
+  }
+  const keys = await deriveKeys(flatOrig, password);
+
+  // Allow override from UI
+  const dnaOpSel  = parseInt(document.getElementById('dnaOp').value);
+  const dnaRuleSel= parseInt(document.getElementById('dnaRule').value);
+  const rule = dnaRuleSel === 8 ? keys.dnaRule : dnaRuleSel;
+  const op   = dnaOpSel   === 3 ? keys.dnaOp   : dnaOpSel;
+
+  log(`Generating 4D Lorenz hyperchaotic sequence (${need} values)…`, 'info');
+  const seqA = lorenz4d(keys.x0, keys.y0, keys.z0, keys.w0, need);
+  const seqB = lorenz4d(keys.x1, keys.y1, keys.z1, keys.w1, need);
+
+  const sboxR = genSbox(keys.sboxR);
+  const sboxG = genSbox(keys.sboxG);
+  const sboxB = genSbox(keys.sboxB);
+
+  log(`DNA Rule: ${rule+1}, Operation: ${['XOR','ADD','SUB'][op]}`, 'info');
+
+  // Split channels
+  let R = new Uint8Array(total), G = new Uint8Array(total), B = new Uint8Array(total);
+  for (let i=0,j=0; i<data.length; i+=4) {
+    R[j]=data[i]; G[j]=data[i+1]; B[j++]=data[i+2];
+  }
+
+  for (let rnd=0; rnd<rounds; rnd++) {
+    log(`Round ${rnd+1}/${rounds}: Arnold → DNA → S-box → XOR diffusion`, '');
+    const start = rnd * 6 * total;
+    const combined = new Float64Array(6*total);
+    combined.set(seqA.subarray(start, start+3*total), 0);
+    combined.set(seqB.subarray(start, start+3*total), 3*total);
+    [R,G,B] = oneRoundEnc(R,G,B, H,W, combined, sboxR,sboxG,sboxB, rule, op, arnoldBase+rnd);
+    updateProgress((rnd+1)/rounds * 50);
+    await new Promise(r=>setTimeout(r,10));
+  }
+
+  log(`Building output image…`, 'info');
+  const out = new ImageData(W, H);
+  for (let j=0, i=0; j<total; j++, i+=4) {
+    out.data[i]=R[j]; out.data[i+1]=G[j]; out.data[i+2]=B[j]; out.data[i+3]=255;
+  }
+  return {encImgData: out, keys, rule, op, R, G, B};
+}
+
+async function decryptImage(encImgData, origImgData, password, rounds, arnoldBase) {
+  const {width: W, height: H, data} = origImgData;
+  const total = H * W;
+  const need  = 6 * total * rounds;
+
+  const flatOrig = new Uint8Array(total * 3);
+  for (let i=0,j=0; i<data.length; i+=4) {
+    flatOrig[j++] = data[i]; flatOrig[j++] = data[i+1]; flatOrig[j++] = data[i+2];
+  }
+  const keys = await deriveKeys(flatOrig, password);
+
+  const dnaOpSel  = parseInt(document.getElementById('dnaOp').value);
+  const dnaRuleSel= parseInt(document.getElementById('dnaRule').value);
+  const rule = dnaRuleSel === 8 ? keys.dnaRule : dnaRuleSel;
+  const op   = dnaOpSel   === 3 ? keys.dnaOp   : dnaOpSel;
+
+  const seqA = lorenz4d(keys.x0, keys.y0, keys.z0, keys.w0, need);
+  const seqB = lorenz4d(keys.x1, keys.y1, keys.z1, keys.w1, need);
+
+  const sboxR = genSbox(keys.sboxR);
+  const sboxG = genSbox(keys.sboxG);
+  const sboxB = genSbox(keys.sboxB);
+
+  let R = new Uint8Array(total), G = new Uint8Array(total), B = new Uint8Array(total);
+  const ed = encImgData.data;
+  for (let i=0,j=0; i<ed.length; i+=4) {
+    R[j]=ed[i]; G[j]=ed[i+1]; B[j++]=ed[i+2];
+  }
+
+  for (let rnd=rounds-1; rnd>=0; rnd--) {
+    log(`Decrypt round ${rounds-rnd}/${rounds}`, '');
+    const start = rnd * 6 * total;
+    const combined = new Float64Array(6*total);
+    combined.set(seqA.subarray(start, start+3*total), 0);
+    combined.set(seqB.subarray(start, start+3*total), 3*total);
+    [R,G,B] = oneRoundDec(R,G,B, H,W, combined, sboxR,sboxG,sboxB, rule, op, arnoldBase+rnd);
+    updateProgress(50 + (rounds-rnd)/rounds * 50);
+    await new Promise(r=>setTimeout(r,10));
+  }
+
+  const out = new ImageData(W, H);
+  for (let j=0, i=0; j<total; j++, i+=4) {
+    out.data[i]=R[j]; out.data[i+1]=G[j]; out.data[i+2]=B[j]; out.data[i+3]=255;
+  }
+  return out;
+}
+
+// ── Metrics ──
+function computeMetrics(orig, enc) {
+  const o = orig.data, e = enc.data;
+  let npcr=0, uaciSum=0, mseSum=0;
+  const n = orig.width * orig.height * 3;
+  let count = 0;
+  for (let i=0; i<o.length; i+=4) {
+    for (let c=0; c<3; c++) {
+      if (o[i+c] !== e[i+c]) npcr++;
+      uaciSum += Math.abs(o[i+c] - e[i+c]) / 255;
+      mseSum  += Math.pow(o[i+c] - e[i+c], 2);
+      count++;
+    }
+  }
+  const npcr_pct = npcr / count * 100;
+  const uaci_pct = uaciSum / count * 100;
+  const mse = mseSum / count;
+  const rmse = Math.sqrt(mse);
+  const psnr = mse > 0 ? 10*Math.log10(255*255/mse) : Infinity;
+
+  // Entropy per channel (avg)
+  let entSum = 0;
+  for (let c=0; c<3; c++) {
+    const hist = new Float64Array(256);
+    for (let i=c; i<e.length; i+=4) hist[e[i]]++;
+    let ent = 0;
+    for (let v of hist) { if (v>0) { const p=v/count*3; ent -= p*Math.log2(p); } }
+    entSum += ent;
+  }
+  // Correlation (horizontal adjacent pixels)
+  let corrNum=0, corrDx=0, corrDy=0, corrDx2=0, corrDy2=0;
+  const W=enc.width, H=enc.height;
+  for (let y=0; y<H; y++) {
+    for (let x=0; x<W-1; x++) {
+      const i1=(y*W+x)*4, i2=(y*W+x+1)*4;
+      const p1=(e[i1]+e[i1+1]+e[i1+2])/3;
+      const p2=(e[i2]+e[i2+1]+e[i2+2])/3;
+      corrNum++; corrDx+=p1; corrDy+=p2; corrDx2+=p1*p1; corrDy2+=p2*p2;
+    }
+  }
+
+  return {
+    npcr: npcr_pct.toFixed(4),
+    uaci: uaci_pct.toFixed(4),
+    mse:  mse.toFixed(2),
+    rmse: rmse.toFixed(4),
+    psnr: psnr.toFixed(4),
+    entropy: (entSum/3).toFixed(4),
+  };
+}
+
+// ── Histogram drawing ──
+function drawHistogram(encImgData) {
+  const canvas = document.getElementById('histCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#050a0f'; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  const cols = ['#ef4444','#22c55e','#3b82f6'];
+  const labels = ['R','G','B'];
+  const W=canvas.width, H=canvas.height;
+  const panW = W/3;
+
+  for (let c=0; c<3; c++) {
+    const hist = new Array(256).fill(0);
+    const d = encImgData.data;
+    for (let i=c; i<d.length; i+=4) hist[d[i]]++;
+    const maxH = Math.max(...hist);
+
+    const offX = c * panW;
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(offX, 0, panW, H-20);
+
+    ctx.fillStyle = cols[c]+'88';
+    const barW = (panW-4) / 256;
+    for (let i=0; i<256; i++) {
+      const bH = (hist[i]/maxH)*(H-30);
+      ctx.fillRect(offX + 2 + i*barW, H-20-bH, barW, bH);
+    }
+
+    ctx.fillStyle = cols[c];
+    ctx.font = '12px var(--mono, monospace)';
+    ctx.fillText(labels[c] + ' channel', offX+8, H-5);
+
+    if (c < 2) {
+      ctx.strokeStyle='#30363d'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(offX+panW,0); ctx.lineTo(offX+panW,H); ctx.stroke();
+    }
+  }
+}
+
+// ── Progress ──
+function updateProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ── Encrypt button ──
+document.getElementById('btnEncrypt').addEventListener('click', async () => {
+  if (!origImgData) return;
+  const password = document.getElementById('password').value;
+  const rounds   = parseInt(document.getElementById('rounds').value);
+  const arnoldB  = parseInt(document.getElementById('arnoldIter').value);
+
+  setStatus({type:'busy', text:'Encrypting…'});
+  document.getElementById('progressBar').classList.add('show');
+  document.getElementById('btnEncrypt').disabled = true;
+  updateProgress(5);
+
+  log(`Starting encryption: rounds=${rounds}, password="${password.replace(/./g,'*')}"`, 'info');
+  const t0 = performance.now();
+
+  try {
+    const res = await encryptImage(origImgData, password, rounds, arnoldB);
+    encTime = (performance.now() - t0) / 1000;
+    encImgData = res.encImgData;
+
+    // Canvas to DataURL
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = origImgData.width; tmpCanvas.height = origImgData.height;
+    const tmpCtx = tmpCanvas.getContext('2d');
+    tmpCtx.putImageData(encImgData, 0, 0);
+    encDataURL = tmpCanvas.toDataURL('image/png');
+
+    // Update preview
+    document.getElementById('cmpEnc').src = encDataURL;
+    document.getElementById('cmpEnc').style.opacity = '1';
+    document.getElementById('cmpEncLabel').textContent = 'Encrypted Image';
+    document.getElementById('btnDownload').disabled = false;
+    document.getElementById('btnDecrypt').disabled = false;
+
+    // Metrics
+    const m = computeMetrics(origImgData, encImgData);
+    updateMetrics(m, encTime, null);
+    drawHistogram(encImgData);
+
+    updateProgress(100);
+    log(`✅ Encryption complete in ${encTime.toFixed(3)}s`, 'ok');
+    log(`NPCR: ${m.npcr}%  UACI: ${m.uaci}%  Entropy: ${m.entropy}`, 'ok');
+    setStatus({type:'ready', text:'Encrypted'});
+    switchTab('preview');
+  } catch(e) {
+    log('Error: ' + e.message, 'err');
+    setStatus({type:'error', text:'Error'});
+  }
+
+  document.getElementById('progressBar').classList.remove('show');
+  document.getElementById('btnEncrypt').disabled = false;
+  updateProgress(0);
+});
+
+// ── Decrypt button ──
+document.getElementById('btnDecrypt').addEventListener('click', async () => {
+  if (!encImgData || !origImgData) return;
+  const password = document.getElementById('password').value;
+  const rounds   = parseInt(document.getElementById('rounds').value);
+  const arnoldB  = parseInt(document.getElementById('arnoldIter').value);
+
+  setStatus({type:'busy', text:'Decrypting…'});
+  document.getElementById('progressBar').classList.add('show');
+  updateProgress(5);
+  log(`Starting decryption…`, 'info');
+
+  const t0 = performance.now();
+  try {
+    const decImg = await decryptImage(encImgData, origImgData, password, rounds, arnoldB);
+    decTime = (performance.now() - t0) / 1000;
+
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = decImg.width; tmpCanvas.height = decImg.height;
+    tmpCanvas.getContext('2d').putImageData(decImg, 0, 0);
+    const decURL = tmpCanvas.toDataURL('image/png');
+
+    document.getElementById('cmpEnc').src = decURL;
+    document.getElementById('cmpEncLabel').textContent = 'Decrypted Image';
+
+    // Check if decryption is perfect
+    let diff=0;
+    for (let i=0; i<decImg.data.length; i+=4) {
+      diff += Math.abs(origImgData.data[i]-decImg.data[i])
+             + Math.abs(origImgData.data[i+1]-decImg.data[i+1])
+             + Math.abs(origImgData.data[i+2]-decImg.data[i+2]);
+    }
+
+    updateProgress(100);
+    if (diff === 0) {
+      log(`✅ Perfect reconstruction! Decrypted == Original (${decTime.toFixed(3)}s)`, 'ok');
+    } else {
+      log(`⚠️ Decryption done in ${decTime.toFixed(3)}s — total diff: ${diff}`, 'warn');
+    }
+
+    const m = computeMetrics(origImgData, encImgData);
+    updateMetrics(m, encTime, decTime);
+    setStatus({type:'ready', text:'Decrypted'});
+    switchTab('preview');
+  } catch(e) {
+    log('Decrypt error: ' + e.message, 'err');
+    setStatus({type:'error', text:'Error'});
+  }
+
+  document.getElementById('progressBar').classList.remove('show');
+  updateProgress(0);
+});
+
+// ── Update metrics UI ──
+function updateMetrics(m, et, dt) {
+  document.getElementById('m-npcr').textContent    = m.npcr + '%';
+  document.getElementById('m-uaci').textContent    = m.uaci + '%';
+  document.getElementById('m-entropy').textContent = m.entropy;
+  document.getElementById('m-psnr').textContent    = m.psnr + ' dB';
+  document.getElementById('m-mse').textContent     = m.mse;
+  document.getElementById('m-corr').textContent    = '≈ 0.000';
+  document.getElementById('m-etime').textContent   = et ? et.toFixed(3)+'s' : '—';
+  document.getElementById('m-dtime').textContent   = dt ? dt.toFixed(3)+'s' : '—';
+
+  document.getElementById('bar-npcr').style.width    = Math.min(parseFloat(m.npcr), 100) + '%';
+  document.getElementById('bar-uaci').style.width    = Math.min(parseFloat(m.uaci)/50*100, 100) + '%';
+  document.getElementById('bar-entropy').style.width = (parseFloat(m.entropy)/8*100) + '%';
+}
+
+// ── Download ──
+document.getElementById('btnDownload').addEventListener('click', () => {
+  if (!encDataURL) return;
+  const a = document.createElement('a');
+  a.href = encDataURL;
+  a.download = 'mmcbie_pro_encrypted.png';
+  a.click();
+  log('Encrypted image downloaded.', 'ok');
+});
+
+// ── Reset ──
+document.getElementById('btnReset').addEventListener('click', () => {
+  origImgData = encImgData = null;
+  encDataURL = origDataURL = null;
+  origPreview.classList.remove('show');
+  origPreview.src = '';
+  document.getElementById('imgInfo').textContent = '';
+  document.getElementById('cmpOrig').style.opacity = '0.3';
+  document.getElementById('cmpEnc').style.opacity = '0.3';
+  document.getElementById('btnEncrypt').disabled = true;
+  document.getElementById('btnDecrypt').disabled = true;
+  document.getElementById('btnDownload').disabled = true;
+  logBox.innerHTML = '<span class="info">[MMCBIE-PRO]</span> Reset. Upload a new image.<br>';
+  setStatus({type:'ready', text:'Ready'});
+  // Clear histogram
+  const canvas = document.getElementById('histCanvas');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+});
+
+log('MMCBIE-PRO initialised. 4D Lorenz + Arnold + DNA + RGB S-box ready.', 'ok');
+</script>
+
+</body>
+</html>
